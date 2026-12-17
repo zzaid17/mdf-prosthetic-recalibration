@@ -1,0 +1,137 @@
+# MDF-Based Recalibration for EMG Prosthetic Gesture Classification
+
+Research project from the **HERO Lab at the University of Calgary**, under **Dr. Junho Park**.
+
+This repo investigates whether the **median frequency (MDF)** of surface EMG can serve as a real-time signal that a prosthetic gesture classifier needs recalibration. It analyses how MDF changes over time during repeated and sustained (isometric) wrist flexion, recorded with four different Delsys EMG sensors.
+
+![MDF over time during repeated wrist flexion](figures/dynamic_mdf.png)
+
+## Motivation
+
+Myoelectric prostheses often use a machine-learning model to classify hand and wrist gestures from EMG signals. The lab's classifier was a **hybrid LSTM-CNN**. These models are trained on EMG recorded from a rested muscle, but EMG changes during use: **muscle fatigue**, electrode shift, sweat and other factors alter the signal. A model that was accurate at the start of a session can then degrade without any warning.
+
+The proposed approach was to monitor MDF continuously and use it as a proxy for signal drift:
+
+1. Record a baseline MDF when the model is calibrated.
+2. Track MDF in sliding windows during use.
+3. When MDF drops by more than a set percentage, **recalibrate** the model by retraining only its top layers on fresh data. This is fast, light transfer learning, not a full retrain.
+
+This repo is the first step. It characterises how much MDF actually moves with fatigue and repeated movement, which tells us whether it works as a trigger and roughly where a threshold should sit.
+
+## Background: Median Frequency
+
+The **median frequency** is the frequency that splits the EMG power spectrum into two halves of equal power:
+
+$$\sum_{f=0}^{\text{MDF}} P(f) = \sum_{f=\text{MDF}}^{f_{\text{Nyquist}}} P(f) = \tfrac{1}{2}\sum_{f} P(f)$$
+
+As a muscle fatigues, muscle-fibre conduction velocity drops and motor units synchronise more. Both shift EMG power toward lower frequencies, so **MDF decreases with fatigue**. This is a well-established fatigue marker in EMG research, and it can be computed cheaply in real time without labelled data.
+
+### How it's computed here
+
+`compute_mdf` in [`src/emg_analysis.py`](src/emg_analysis.py):
+
+1. Removes the DC offset (subtracts the signal mean).
+2. Slides a **2 s window** along the signal in **1 s steps**.
+3. For each window, takes the FFT, keeps the non-negative frequencies, and squares the magnitude to get a power spectrum.
+4. Takes MDF as the first frequency at which the **cumulative power reaches 50%** of total power.
+5. Time-stamps each MDF value at the window midpoint.
+
+## Data
+
+All recordings are surface EMG of **wrist flexion** from a single subject, captured with the Delsys Trigno system and exported as CSV. Each file holds one alternating `time (s)` / `voltage (mV)` column pair per channel.
+
+| Protocol | Sensor | Channels | Sampling rate | Duration | File |
+|---|---|---|---|---|---|
+| Repeated (dynamic) wrist flexion | Delsys Galileo | 4 | ~2222 Hz | ~81 s | `data/dynamic/galileo_wrist_flexion_reps.csv` |
+| Isometric wrist flexion | Delsys Avanti | 1 | ~1259 Hz | ~182 s | `data/isometric/avanti_isometric_male.csv` |
+| Isometric wrist flexion | Delsys Galileo | 4 | ~2222 Hz | ~182 s | `data/isometric/galileo_isometric_male.csv` |
+| Isometric wrist flexion | Delsys Maize | 16 | 1000 Hz | ~182 s | `data/isometric/maize_isometric_male.csv` |
+| Isometric wrist flexion | Delsys Mini | 1 | ~2148 Hz | ~182 s | `data/isometric/mini_isometric_male.csv` |
+
+The four isometric sensors were recorded together in one session. Because they sample at different rates, the export pads the shorter streams with blank rows. `load_delsys_csv` strips this padding.
+
+## Repository Structure
+
+```
+mdf-recalibration/
+├── data/
+│   ├── dynamic/               # Repeated wrist flexion (Galileo)
+│   └── isometric/             # Sustained isometric wrist flexion (Avanti, Galileo, Maize, Mini)
+├── notebooks/
+│   ├── dynamic/
+│   │   ├── 01_raw_emg.ipynb   # Raw EMG per channel
+│   │   ├── 02_fft.ipynb       # Frequency spectrum per channel
+│   │   └── 03_mdf.ipynb       # MDF over time per channel
+│   └── isometric/
+│       ├── avanti_mdf.ipynb
+│       ├── galileo_mdf.ipynb
+│       ├── maize_mdf.ipynb
+│       └── mini_mdf.ipynb
+├── src/
+│   └── emg_analysis.py        # CSV loading, FFT, sliding-window MDF, plotting helpers
+├── figures/                   # Plots exported by the notebooks
+└── requirements.txt
+```
+
+## Results
+
+### Repeated wrist flexion: clear MDF decline
+
+Across the ~80 s set of repetitions, MDF falls steadily on all four Galileo channels. The table compares the mean of the first 15 windows with the mean of the last 15 windows; the first 5 s are excluded to skip contraction onset.
+
+| Channel | Start (Hz) | End (Hz) | Change |
+|---|---|---|---|
+| 1 | 101 | 65 | −36% |
+| 2 | 87 | 71 | −18% |
+| 3 | 99 | 67 | −32% |
+| 4 | 86 | 72 | −16% |
+
+This is the expected fatigue signature, and it is large enough for a percentage-drop threshold to detect.
+
+| Raw EMG | FFT |
+|---|---|
+| ![](figures/dynamic_raw_emg.png) | ![](figures/dynamic_fft.png) |
+
+### Isometric wrist flexion: inconsistent across channels
+
+The isometric results were much less consistent:
+
+- **Avanti:** clear decline, from ~136 Hz to ~107 Hz (**−22%**) over 3 minutes.
+- **Galileo:** channel 3 declined (−17%) and channel 4 declined slightly (−8%). Channels 1 and 2 stayed flat or rose slightly.
+- **Maize (16-ch, 1000 Hz):** mostly flat. Most channels rose 0–13% after an initial ramp-up during contraction onset, and only channel 4 declined (−11%).
+- **Mini:** roughly flat (+2%).
+
+| Avanti | Galileo |
+|---|---|
+| ![](figures/isometric_avanti_mdf.png) | ![](figures/isometric_galileo_mdf.png) |
+
+<details>
+<summary>Maize (16 channels) and Mini</summary>
+
+![](figures/isometric_maize_mdf.png)
+![](figures/isometric_mini_mdf.png)
+
+</details>
+
+### Takeaways
+
+- MDF declined clearly on every channel during **repeated movements**, the case most relevant to everyday prosthesis use.
+- In the isometric trial, MDF trends were **inconsistent across channels**, even between channels on the same sensor during the same contraction: Galileo channel 3 fell 17% while channel 1 rose 8%. This points to electrode placement mattering, although placement wasn't recorded and there was only one trial, so this is tentative. If it holds up, a recalibration trigger would need to select or weight channels rather than average them blindly.
+- MDF jitters by ±5–10 Hz from window to window, so a usable trigger needs **smoothing** (a rolling median or a trend fit) and a **relative threshold** against a per-session baseline, rather than raw instantaneous values.
+- Absolute MDF differs a lot between sensors: about 70–90 Hz on the Maize vs. about 120–160 Hz on the Galileo. The Maize's lower 1000 Hz sampling rate (500 Hz bandwidth) may contribute, though this wasn't tested. Either way, a threshold would need to be a relative change from a per-sensor baseline, not an absolute value.
+
+## Limitations and Future Work
+
+- **No preprocessing.** MDF here comes from the raw signal: no band-pass (20–450 Hz), no 60 Hz notch filter, and no tapering window (e.g. Hann). Adding these would reduce noise and spectral leakage.
+- **One subject, one movement, one trial per condition.** Results are exploratory, not statistically conclusive.
+- **Dynamic contractions are non-stationary.** During repetitions, MDF also responds to changing joint angle and force, not just fatigue. Gating windows on activity level, or using time-frequency methods, would make the measurement more robust.
+- **Not yet closed-loop.** The next step would link MDF drift to measured drops in classifier accuracy, choose a recalibration threshold from that relationship, and evaluate top-layer retraining of the LSTM-CNN.
+
+## Running the Notebooks
+
+```bash
+pip install -r requirements.txt
+jupyter notebook notebooks/
+```
+
+Open notebooks from their own folder; they import `src/emg_analysis.py` with a relative path. Each notebook saves its figure to `figures/`.
