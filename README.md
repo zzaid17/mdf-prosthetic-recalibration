@@ -88,9 +88,18 @@ Across the ~80 s set of repetitions, MDF falls steadily on all four Galileo chan
 
 This is the expected fatigue signature, and it is large enough for a percentage-drop threshold to detect.
 
+![MDF over time during repeated wrist flexion](figures/dynamic_mdf.png)
+
+<details>
+<summary>Raw EMG and full-recording FFT for this trial</summary>
+
+The raw signal (voltage over time) and its frequency spectrum over the whole recording. These are the inputs to the MDF analysis above.
+
 | Raw EMG | FFT |
 |---|---|
 | ![](figures/dynamic_raw_emg.png) | ![](figures/dynamic_fft.png) |
+
+</details>
 
 ### Isometric wrist flexion: inconsistent across channels
 
