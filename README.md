@@ -4,8 +4,6 @@ Research project from the **HERO Lab at the University of Calgary**, under **Dr.
 
 This repo investigates whether the **median frequency (MDF)** of surface EMG can serve as a real-time signal that a prosthetic gesture classifier needs recalibration. It analyses how MDF changes over time during repeated and sustained (isometric) wrist flexion, recorded with four different Delsys EMG sensors.
 
-![MDF over time during repeated wrist flexion](figures/dynamic_mdf.png)
-
 ## Motivation
 
 Myoelectric prostheses often use a machine-learning model to classify hand and wrist gestures from EMG signals. The lab's classifier was a **hybrid LSTM-CNN**. These models are trained on EMG recorded from a rested muscle, but EMG changes during use: **muscle fatigue**, electrode shift, sweat and other factors alter the signal. A model that was accurate at the start of a session can then degrade without any warning.
