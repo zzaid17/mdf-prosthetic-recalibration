@@ -69,6 +69,11 @@ mdf-prosthetic-recalibration/
 │   ├── src/
 │   │   └── emg_analysis.py        # CSV loading, FFT, sliding-window MDF, plotting helpers
 │   └── figures/                   # Plots exported by the notebooks
+├── classification/
+│   ├── notebooks/                 # CNN/LSTM grip classifiers
+│   ├── models/                    # Trained Keras models saved by the notebooks
+│   ├── data/                      # EMG recordings (not tracked; ~4 GB)
+│   └── tuner_logs/                # keras-tuner trials (not tracked)
 └── requirements.txt
 ```
 
@@ -127,6 +132,27 @@ The isometric results were much less consistent:
 - In the isometric trial, MDF trends were **inconsistent across channels**, even between channels on the same sensor during the same contraction: Galileo channel 3 fell 17% while channel 1 rose 8%. This points to electrode placement mattering, although placement wasn't recorded and there was only one trial, so this is tentative. If it holds up, a recalibration trigger would need to select or weight channels rather than average them blindly.
 - MDF jitters by ±5–10 Hz from window to window, so a usable trigger needs **smoothing** (a rolling median or a trend fit) and a **relative threshold** against a per-session baseline, rather than raw instantaneous values.
 - Absolute MDF differs a lot between sensors: about 70–90 Hz on the Maize vs. about 120–160 Hz on the Galileo. The Maize's lower 1000 Hz sampling rate (500 Hz bandwidth) may contribute, though this wasn't tested. Either way, a threshold would need to be a relative change from a per-sensor baseline, not an absolute value.
+
+## Grip Classification
+
+`classification/` holds the gesture classifiers that MDF-triggered recalibration would act on. The notebooks classify **12 grip patterns** from 3 EMG sensors. Each sensor provides an envelope and a raw signal, giving 6 input columns per sample.
+
+Every notebook follows the same pipeline:
+
+1. Parse the raw recordings (`grip_1.txt` … `grip_12.txt`, repetitions separated by `#`) into one table.
+2. Segment each repetition into **200-sample windows with a 50-sample step**.
+3. Split the windows 70/10/20 into train, tune and test sets, then standardise.
+4. Tune the hyperparameters with keras-tuner, retrain the best model and save it to `classification/models/`.
+
+| Notebook | Model | Input |
+|---|---|---|
+| `cnn.ipynb` | 1D CNN | All 6 columns |
+| `rnn.ipynb` | LSTM | All 6 columns |
+| `cnn_ch1.ipynb` … `cnn_ch6.ipynb` | 1D CNN | One column at a time |
+| `cnn_raw.ipynb` | 1D CNN | The 3 raw signals |
+| `cnn_env.ipynb` | 1D CNN | The 3 envelopes |
+
+The EMG data is not tracked. To rerun the notebooks, put the recordings in `classification/data/emg_data_original/`. The notebooks write their processed CSVs to `classification/data/emg_data_processed/`.
 
 ## Limitations and Future Work
 
