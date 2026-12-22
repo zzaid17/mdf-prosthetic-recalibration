@@ -104,7 +104,7 @@ The filtered signal (voltage over time) and its frequency spectrum over the whol
 
 | EMG | FFT |
 |---|---|
-| ![](mdf/figures/dynamic_raw_emg.png) | ![](mdf/figures/dynamic_fft.png) |
+| ![](mdf/figures/dynamic_emg.png) | ![](mdf/figures/dynamic_fft.png) |
 
 </details>
 
