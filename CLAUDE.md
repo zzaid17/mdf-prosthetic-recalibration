@@ -41,3 +41,17 @@ Guidance for working in this repo. Project background, results and the repo tree
 ## Citations
 
 - Only cite sources that can be verified. For the filter spec, link the Delsys page (https://delsys.com/support/emgworks/signal-quality-monitor/) rather than a paper citation.
+
+## Next work (planned, not started)
+
+Architectural decisions are still open; ask the user before assuming any of them.
+
+1. **Adapt the grip classifier to the chosen Trigno sensor.** The repo has separate CNN (`cnn*.ipynb`) and LSTM (`rnn.ipynb`) models, not a combined CNN-LSTM; confirm which model is meant.
+   - Windows are defined in samples (200, step 50), so a different sampling rate changes their duration: resample to the training rate, or redefine windows in ms and retrain.
+   - Input is 6 columns (3 sensors × envelope/raw); a different sensor/channel count changes the input layer and preprocessing, likely requiring new training data.
+   - Live preprocessing (envelope, filtering, normalisation) must match training; save normalisation stats with the model.
+2. **Realtime pipeline using the Trigno API**: streaming → ring buffer → causal filtering and windowing → inference, with the MDF recalibration check running alongside on its 30 s window.
+   - `filter_emg` uses `sosfiltfilt` (non-causal, offline only). Realtime needs stateful `sosfilt` carried across chunks.
+   - Keep end-to-end latency in mind (window + step + inference; prosthetic control typically targets ~100–300 ms).
+
+Open questions: which Trigno sensor (sampling rate, channel count); which Delsys streaming interface (Trigno Control Utility TCP vs. Trigno Discover/Delsys API, so check current docs); where inference runs (laptop vs. embedded, i.e. TensorFlow vs. e.g. TFLite).
