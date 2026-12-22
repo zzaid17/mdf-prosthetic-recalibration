@@ -26,7 +26,7 @@ As a muscle fatigues, muscle-fibre conduction velocity drops and motor units syn
 
 ### How it's computed here
 
-`compute_mdf` in [`src/emg_analysis.py`](src/emg_analysis.py):
+`compute_mdf` in [`mdf/src/emg_analysis.py`](mdf/src/emg_analysis.py):
 
 1. Removes the DC offset (subtracts the signal mean).
 2. Slides a **2 s window** along the signal in **1 s steps**.
@@ -40,34 +40,35 @@ All recordings are surface EMG of **wrist flexion** from a single subject, captu
 
 | Protocol | Sensor | Channels | Sampling rate | Duration | File |
 |---|---|---|---|---|---|
-| Repeated (dynamic) wrist flexion | Delsys Galileo | 4 | ~2222 Hz | ~81 s | `data/dynamic/galileo_wrist_flexion_reps.csv` |
-| Isometric wrist flexion | Delsys Avanti | 1 | ~1259 Hz | ~182 s | `data/isometric/avanti_isometric_male.csv` |
-| Isometric wrist flexion | Delsys Galileo | 4 | ~2222 Hz | ~182 s | `data/isometric/galileo_isometric_male.csv` |
-| Isometric wrist flexion | Delsys Maize | 16 | 1000 Hz | ~182 s | `data/isometric/maize_isometric_male.csv` |
-| Isometric wrist flexion | Delsys Mini | 1 | ~2148 Hz | ~182 s | `data/isometric/mini_isometric_male.csv` |
+| Repeated (dynamic) wrist flexion | Delsys Galileo | 4 | ~2222 Hz | ~81 s | `mdf/data/dynamic/galileo_wrist_flexion_reps.csv` |
+| Isometric wrist flexion | Delsys Avanti | 1 | ~1259 Hz | ~182 s | `mdf/data/isometric/avanti_isometric_male.csv` |
+| Isometric wrist flexion | Delsys Galileo | 4 | ~2222 Hz | ~182 s | `mdf/data/isometric/galileo_isometric_male.csv` |
+| Isometric wrist flexion | Delsys Maize | 16 | 1000 Hz | ~182 s | `mdf/data/isometric/maize_isometric_male.csv` |
+| Isometric wrist flexion | Delsys Mini | 1 | ~2148 Hz | ~182 s | `mdf/data/isometric/mini_isometric_male.csv` |
 
 The four isometric sensors were recorded together in one session. Because they sample at different rates, the export pads the shorter streams with blank rows. `load_delsys_csv` strips this padding.
 
 ## Repository Structure
 
 ```
-mdf-recalibration/
-├── data/
-│   ├── dynamic/               # Repeated wrist flexion (Galileo)
-│   └── isometric/             # Sustained isometric wrist flexion (Avanti, Galileo, Maize, Mini)
-├── notebooks/
-│   ├── dynamic/
-│   │   ├── 01_raw_emg.ipynb   # Raw EMG per channel
-│   │   ├── 02_fft.ipynb       # Frequency spectrum per channel
-│   │   └── 03_mdf.ipynb       # MDF over time per channel
-│   └── isometric/
-│       ├── avanti_mdf.ipynb
-│       ├── galileo_mdf.ipynb
-│       ├── maize_mdf.ipynb
-│       └── mini_mdf.ipynb
-├── src/
-│   └── emg_analysis.py        # CSV loading, FFT, sliding-window MDF, plotting helpers
-├── figures/                   # Plots exported by the notebooks
+mdf-prosthetic-recalibration/
+├── mdf/
+│   ├── data/
+│   │   ├── dynamic/               # Repeated wrist flexion (Galileo)
+│   │   └── isometric/             # Sustained isometric wrist flexion (Avanti, Galileo, Maize, Mini)
+│   ├── notebooks/
+│   │   ├── dynamic/
+│   │   │   ├── 01_raw_emg.ipynb   # Raw EMG per channel
+│   │   │   ├── 02_fft.ipynb       # Frequency spectrum per channel
+│   │   │   └── 03_mdf.ipynb       # MDF over time per channel
+│   │   └── isometric/
+│   │       ├── avanti_mdf.ipynb
+│   │       ├── galileo_mdf.ipynb
+│   │       ├── maize_mdf.ipynb
+│   │       └── mini_mdf.ipynb
+│   ├── src/
+│   │   └── emg_analysis.py        # CSV loading, FFT, sliding-window MDF, plotting helpers
+│   └── figures/                   # Plots exported by the notebooks
 └── requirements.txt
 ```
 
@@ -86,7 +87,7 @@ Across the ~80 s set of repetitions, MDF falls steadily on all four Galileo chan
 
 This is the expected fatigue signature, and it is large enough for a percentage-drop threshold to detect.
 
-![MDF over time during repeated wrist flexion](figures/dynamic_mdf.png)
+![MDF over time during repeated wrist flexion](mdf/figures/dynamic_mdf.png)
 
 <details>
 <summary>Raw EMG and full-recording FFT for this trial</summary>
@@ -95,7 +96,7 @@ The raw signal (voltage over time) and its frequency spectrum over the whole rec
 
 | Raw EMG | FFT |
 |---|---|
-| ![](figures/dynamic_raw_emg.png) | ![](figures/dynamic_fft.png) |
+| ![](mdf/figures/dynamic_raw_emg.png) | ![](mdf/figures/dynamic_fft.png) |
 
 </details>
 
@@ -110,13 +111,13 @@ The isometric results were much less consistent:
 
 | Avanti | Galileo |
 |---|---|
-| ![](figures/isometric_avanti_mdf.png) | ![](figures/isometric_galileo_mdf.png) |
+| ![](mdf/figures/isometric_avanti_mdf.png) | ![](mdf/figures/isometric_galileo_mdf.png) |
 
 <details>
 <summary>Maize (16 channels) and Mini</summary>
 
-![](figures/isometric_maize_mdf.png)
-![](figures/isometric_mini_mdf.png)
+![](mdf/figures/isometric_maize_mdf.png)
+![](mdf/figures/isometric_mini_mdf.png)
 
 </details>
 
@@ -138,7 +139,7 @@ The isometric results were much less consistent:
 
 ```bash
 pip install -r requirements.txt
-jupyter notebook notebooks/
+jupyter notebook mdf/notebooks/
 ```
 
-Open notebooks from their own folder; they import `src/emg_analysis.py` with a relative path. Each notebook saves its figure to `figures/`.
+Open notebooks from their own folder; they import `mdf/src/emg_analysis.py` with a relative path. Each notebook saves its figure to `mdf/figures/`.
