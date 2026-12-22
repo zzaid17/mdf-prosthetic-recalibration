@@ -92,7 +92,9 @@ Across the ~80 s set of repetitions, MDF falls steadily on all four Galileo chan
 
 This is the expected fatigue signature, and it is large enough for a percentage-drop threshold to detect.
 
-![MDF over time during repeated wrist flexion](mdf/figures/dynamic_mdf.png)
+![MDF over time during repeated wrist flexion (30 s window)](mdf/figures/dynamic_mdf_30s.png)
+
+The plot uses a 30 s window with a 1 s step. Each rep takes about 2.7 s, and MDF rises and falls within it, so short windows give a jagged curve. A 30 s window averages over roughly 11 reps and leaves only the fatigue trend.
 
 <details>
 <summary>Raw EMG and full-recording FFT for this trial</summary>
