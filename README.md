@@ -150,7 +150,6 @@ Every notebook follows the same pipeline:
 | `rnn.ipynb` | LSTM | All 6 columns |
 | `cnn_ch1.ipynb` … `cnn_ch6.ipynb` | 1D CNN | One column at a time |
 | `cnn_raw.ipynb` | 1D CNN | The 3 raw signals |
-| `cnn_env.ipynb` | 1D CNN | The 3 envelopes |
 
 The EMG data is not tracked. To rerun the notebooks, put the recordings in `classification/data/emg_data_original/`. The notebooks write their processed CSVs to `classification/data/emg_data_processed/`.
 
