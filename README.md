@@ -61,7 +61,7 @@ mdf-prosthetic-recalibration/
 │   │   └── isometric/             # Sustained isometric wrist flexion (Avanti, Galileo, Maize, Mini)
 │   ├── notebooks/
 │   │   ├── dynamic/
-│   │   │   ├── 01_raw_emg.ipynb   # Raw EMG per channel
+│   │   │   ├── 01_emg.ipynb       # Filtered EMG per channel
 │   │   │   ├── 02_fft.ipynb       # Frequency spectrum per channel
 │   │   │   └── 03_mdf.ipynb       # MDF over time per channel
 │   │   └── isometric/
@@ -98,11 +98,11 @@ This is the expected fatigue signature, and it is large enough for a percentage-
 ![MDF over time during repeated wrist flexion](mdf/figures/dynamic_mdf.png)
 
 <details>
-<summary>Raw EMG and full-recording FFT for this trial</summary>
+<summary>EMG and full-recording FFT for this trial</summary>
 
 The filtered signal (voltage over time) and its frequency spectrum over the whole recording, after the same band-pass and notch filters used for the MDF analysis above. Before filtering, the FFT showed a sharp spike at 60 Hz from mains interference on every channel; the notch removes it.
 
-| Raw EMG | FFT |
+| EMG | FFT |
 |---|---|
 | ![](mdf/figures/dynamic_raw_emg.png) | ![](mdf/figures/dynamic_fft.png) |
 
