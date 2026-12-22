@@ -74,21 +74,26 @@ def channel_count(df):
     return df.shape[1] // 2
 
 
-def compute_fft(channel_time, channel_voltage):
+def compute_fft(channel_time, channel_voltage, filtered=False):
     """Single-sided FFT amplitude spectrum of one channel.
 
-    Inputs: time (s) and voltage (mV) series.
+    Inputs: time (s) and voltage (mV) series,
+    filtered (apply a 20-450 Hz band-pass and a 60 Hz notch before the FFT).
     Outputs: frequency (Hz) array, amplitude (mV) array.
     """
     time = channel_time.to_numpy()
     voltage = channel_voltage.to_numpy()
 
     dt = np.mean(np.diff(time))         # Mean time between samples (s)
+    Fs = 1 / dt                         # Sampling frequency (Hz)
     N = len(voltage)                    # Number of samples
 
     # Subtract mean to remove DC offset (spike at 0 Hz)
-    # Not necessary with Filtered=True
+    # Not necessary with filtered=True
     voltage = voltage - np.mean(voltage)
+
+    if filtered:
+        voltage = filter_emg(voltage, Fs)
 
     fft_amplitude = np.fft.fft(voltage)
     fft_freq = np.fft.fftfreq(N, d=dt)
@@ -152,6 +157,8 @@ def plot_channels(df, kind, title, window_time=2, step_time=1, ncols=None, filte
     """Plot every channel in a grid.
 
     kind: "raw" (voltage vs time), "fft" (amplitude spectrum) or "mdf" (MDF over time).
+    filtered: apply the band-pass and notch filter (filter_emg) first, for every kind.
+    window_time and step_time only affect "mdf".
     """
     n = channel_count(df)
     ncols = ncols or math.ceil(math.sqrt(n))
@@ -171,8 +178,11 @@ def plot_channels(df, kind, title, window_time=2, step_time=1, ncols=None, filte
         t, v = df[f"ch_{i + 1}_time"], df[f"ch_{i + 1}_voltage"]
         if kind == "raw":
             x, y = t, v
+            if filtered:
+                Fs = 1 / np.mean(np.diff(t.to_numpy()))     # Sampling frequency (Hz)
+                y = filter_emg(v.to_numpy() - v.mean(), Fs)
         elif kind == "fft":
-            x, y = compute_fft(t, v)
+            x, y = compute_fft(t, v, filtered=filtered)
         elif kind == "mdf":
             x, y = compute_mdf(t, v, window_time=window_time, step_time=step_time, filtered=filtered)
         else:
