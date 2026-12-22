@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 .venv/
 .DS_Store
+
+# Classification: raw/processed EMG (~4 GB) and keras-tuner trial checkpoints
+classification/data/
+classification/tuner_logs/
