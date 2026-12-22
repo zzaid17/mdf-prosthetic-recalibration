@@ -109,7 +109,15 @@ The raw signal (voltage over time) and its frequency spectrum over the whole rec
 
 ### Isometric wrist flexion: inconsistent across channels
 
-On most channels, MDF ramps up over the first 20–30 s as the contraction builds. The changes below therefore compare the window covering 15–45 s with the last window (151–181 s), rather than with the very first window. The isometric results were much less consistent than the repeated ones:
+**Why the first 15 s are excluded:** on most channels, the plots show MDF climbing over the first 20–30 s before it levels off. This climb comes from how the contraction starts, not from fatigue:
+
+- **Onset transient:** the first ~5 s of every isometric recording contain a large burst, 2–6× the amplitude of the steady contraction, most likely while the contraction ramps up to its target force. Most of its power sits at low frequencies: in 2 s windows, MDF there is only about 65–85% of its later level. Some of this is probably movement artefact, which the raw, unfiltered signal keeps (see Limitations).
+- **Settling:** after the burst, MDF keeps rising for roughly another 10 s before it stabilises.
+- **Window smearing:** MDF is power-weighted, so this high-amplitude, low-frequency burst drags down every 30 s window that contains it, i.e. every window centred before ~20 s. That stretches a ~15 s settling period into the 20–30 s climb on the plots.
+
+Measuring change from the very first window would mostly capture this start-up effect. The changes below therefore start from the first window that excludes the first 15 s (covering 15–45 s) and end at the last window (151–181 s). The Avanti is the exception: its MDF starts high and doesn't climb, but it uses the same baseline for consistency.
+
+The isometric results were much less consistent than the repeated ones:
 
 - **Avanti:** clear decline, from ~129 Hz to ~109 Hz (**−15%**), with a plateau and a small rebound around 100–130 s.
 - **Galileo:** channel 3 declined −17% and channel 4 −13%. Channel 2 was roughly flat (−3%). Channel 1 dipped mid-trial and then rose, ending +4%.
