@@ -29,10 +29,12 @@ As a muscle fatigues, muscle-fibre conduction velocity drops and motor units syn
 `compute_mdf` in [`mdf/src/emg_analysis.py`](mdf/src/emg_analysis.py):
 
 1. Removes the DC offset (subtracts the signal mean).
-2. Slides a **2 s window** along the signal in **1 s steps**.
+2. Slides a window along the signal. All plots here use a **30 s window** in **1 s steps**. `compute_mdf` defaults to 2 s, and the notebooks pass `window_time=30`.
 3. For each window, takes the FFT, keeps the non-negative frequencies, and squares the magnitude to get a power spectrum.
 4. Takes MDF as the first frequency at which the **cumulative power reaches 50%** of total power.
-5. Time-stamps each MDF value at the window midpoint.
+5. Time-stamps each MDF value at the window midpoint. This means the first and last 15 s of each recording have no MDF value.
+
+**Why 30 s:** in the repeated-flexion trial, each rep takes about 2.7 s, and MDF rises and falls within it as force and joint angle change. A 2 s window catches a different part of the movement each time, which made MDF jump by ±5–10 Hz between neighbouring windows. A 30 s window averages over roughly 11 reps and leaves only the slower fatigue trend. Each value then lags the signal by about 15 s. That delay is acceptable here because fatigue builds over minutes, and a prosthesis shouldn't need recalibrating more often than that.
 
 ## Data
 
@@ -81,20 +83,18 @@ mdf-prosthetic-recalibration/
 
 ### Repeated wrist flexion: clear MDF decline
 
-Across the ~80 s set of repetitions, MDF falls steadily on all four Galileo channels. The table compares the mean of the first 15 windows with the mean of the last 15 windows; the first 5 s are excluded to skip contraction onset.
+Across the ~80 s set of repetitions, MDF falls steadily on all four Galileo channels. The table compares the first 30 s window (0–30 s) with the last (50–80 s).
 
 | Channel | Start (Hz) | End (Hz) | Change |
 |---|---|---|---|
-| 1 | 101 | 65 | −36% |
-| 2 | 87 | 71 | −18% |
-| 3 | 99 | 67 | −32% |
-| 4 | 86 | 72 | −16% |
+| 1 | 101 | 68 | −32% |
+| 2 | 86 | 72 | −16% |
+| 3 | 99 | 69 | −30% |
+| 4 | 85 | 73 | −14% |
 
 This is the expected fatigue signature, and it is large enough for a percentage-drop threshold to detect.
 
-![MDF over time during repeated wrist flexion (30 s window)](mdf/figures/dynamic_mdf_30s.png)
-
-The plot uses a 30 s window with a 1 s step. Each rep takes about 2.7 s, and MDF rises and falls within it, so short windows give a jagged curve. A 30 s window averages over roughly 11 reps and leaves only the fatigue trend.
+![MDF over time during repeated wrist flexion](mdf/figures/dynamic_mdf.png)
 
 <details>
 <summary>Raw EMG and full-recording FFT for this trial</summary>
@@ -109,12 +109,12 @@ The raw signal (voltage over time) and its frequency spectrum over the whole rec
 
 ### Isometric wrist flexion: inconsistent across channels
 
-The isometric results were much less consistent:
+On most channels, MDF ramps up over the first 20–30 s as the contraction builds. The changes below therefore compare the window covering 15–45 s with the last window (151–181 s), rather than with the very first window. The isometric results were much less consistent than the repeated ones:
 
-- **Avanti:** clear decline, from ~136 Hz to ~107 Hz (**−22%**) over 3 minutes.
-- **Galileo:** channel 3 declined (−17%) and channel 4 declined slightly (−8%). Channels 1 and 2 stayed flat or rose slightly.
-- **Maize (16-ch, 1000 Hz):** mostly flat. Most channels rose 0–13% after an initial ramp-up during contraction onset, and only channel 4 declined (−11%).
-- **Mini:** roughly flat (+2%).
+- **Avanti:** clear decline, from ~129 Hz to ~109 Hz (**−15%**), with a plateau and a small rebound around 100–130 s.
+- **Galileo:** channel 3 declined −17% and channel 4 −13%. Channel 2 was roughly flat (−3%). Channel 1 dipped mid-trial and then rose, ending +4%.
+- **Maize (16-ch, 1000 Hz):** mostly flat for about two minutes, then a drop over the last ~30 s on all 16 channels (−3% to −8%). Overall changes ranged from −13% (channel 4) to +4%.
+- **Mini:** mild decline (−7%), mostly during the first 90 s.
 
 | Avanti | Galileo |
 |---|---|
@@ -131,9 +131,9 @@ The isometric results were much less consistent:
 ### Takeaways
 
 - MDF declined clearly on every channel during **repeated movements**, the case most relevant to everyday prosthesis use.
-- In the isometric trial, MDF trends were **inconsistent across channels**, even between channels on the same sensor during the same contraction: Galileo channel 3 fell 17% while channel 1 rose 8%. This points to electrode placement mattering, although placement wasn't recorded and there was only one trial, so this is tentative. If it holds up, a recalibration trigger would need to select or weight channels rather than average them blindly.
-- MDF jitters by ±5–10 Hz from window to window, so a usable trigger needs **smoothing** (a rolling median or a trend fit) and a **relative threshold** against a per-session baseline, rather than raw instantaneous values.
-- Absolute MDF differs a lot between sensors: about 70–90 Hz on the Maize vs. about 120–160 Hz on the Galileo. The Maize's lower 1000 Hz sampling rate (500 Hz bandwidth) may contribute, though this wasn't tested. Either way, a threshold would need to be a relative change from a per-sensor baseline, not an absolute value.
+- In the isometric trial, MDF trends were **inconsistent across channels**, even between channels on the same sensor during the same contraction: Galileo channel 3 fell 17% while channel 1 rose 4%. This points to electrode placement mattering, although placement wasn't recorded and there was only one trial, so this is tentative. If it holds up, a recalibration trigger would need to select or weight channels rather than average them blindly.
+- MDF from short windows is too jumpy to use as a trigger: it varies ±5–10 Hz between neighbouring 2 s windows. A long window (here 30 s) smooths this out: neighbouring values typically differ by less than 1 Hz. A trigger should then compare this smoothed MDF against a **relative threshold** from a per-session baseline.
+- Absolute MDF differs a lot between sensors: about 65–95 Hz on the Maize vs. about 115–165 Hz on the Galileo. The Maize's lower 1000 Hz sampling rate (500 Hz bandwidth) may contribute, though this wasn't tested. Either way, a threshold would need to be a relative change from a per-sensor baseline, not an absolute value.
 
 ## Grip Classification
 
