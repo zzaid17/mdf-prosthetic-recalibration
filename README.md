@@ -100,7 +100,7 @@ This is the expected fatigue signature, and it is large enough for a percentage-
 <details>
 <summary>Raw EMG and full-recording FFT for this trial</summary>
 
-The signal (voltage over time) and its frequency spectrum over the whole recording, before filtering. The MDF analysis above uses this signal after the band-pass and notch filters.
+The filtered signal (voltage over time) and its frequency spectrum over the whole recording, after the same band-pass and notch filters used for the MDF analysis above. Before filtering, the FFT showed a sharp spike at 60 Hz from mains interference on every channel; the notch removes it.
 
 | Raw EMG | FFT |
 |---|---|
