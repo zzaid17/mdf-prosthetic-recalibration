@@ -6,8 +6,21 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from scipy import signal
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
+
+
+def filter_emg(voltage, Fs, band=(20, 450), notch=60, order=4, notch_q=30):
+    """Band-pass and notch filter an EMG signal (zero-phase, so no time shift).
+
+    Band-pass keeps the usable surface-EMG band and removes motion artefact (< 20 Hz)
+    and high-frequency noise. The notch removes mains interference at `notch` Hz.
+    """
+    sos = signal.butter(order, band, btype="bandpass", fs=Fs, output="sos")
+    voltage = signal.sosfiltfilt(sos, voltage)
+    b, a = signal.iirnotch(notch, notch_q, fs=Fs)
+    return signal.filtfilt(b, a, voltage)
 
 
 def load_delsys_csv(path):
@@ -41,6 +54,7 @@ def compute_fft(channel_time, channel_voltage):
     N = len(voltage)                    # Number of samples
 
     # Subtract mean to remove DC offset (spike at 0 Hz)
+    # Not necessary with Filtered=True
     voltage = voltage - np.mean(voltage)
 
     fft_amplitude = np.fft.fft(voltage)
@@ -53,10 +67,11 @@ def compute_fft(channel_time, channel_voltage):
     return freqs, amplitude
 
 
-def compute_mdf(channel_time, channel_voltage, window_time=2, step_time=1):
+def compute_mdf(channel_time, channel_voltage, window_time=2, step_time=1, filtered=False):
     """Median frequency over time using a sliding window.
 
-    Inputs: time (s) and voltage (mV) series, window length (s), step size (s).
+    Inputs: time (s) and voltage (mV) series, window length (s), step size (s),
+    filtered (apply a 20-450 Hz band-pass and a 60 Hz notch before computing MDF).
     Outputs: window-midpoint times (s), MDF values (Hz).
     """
     time = channel_time.to_numpy()
@@ -67,6 +82,9 @@ def compute_mdf(channel_time, channel_voltage, window_time=2, step_time=1):
 
     dt = np.mean(np.diff(time))             # Mean time between samples (s)
     Fs = 1 / dt                             # Sampling frequency (Hz)
+
+    if filtered:
+        voltage = filter_emg(voltage, Fs)
     N = len(voltage)                        # Number of samples
     window_size = int(window_time * Fs)     # Samples per window
     step_size = int(step_time * Fs)         # Samples per step
@@ -97,7 +115,7 @@ def compute_mdf(channel_time, channel_voltage, window_time=2, step_time=1):
     return np.array(window_times), np.array(mdf_values)
 
 
-def plot_channels(df, kind, title, window_time=2, step_time=1, ncols=None):
+def plot_channels(df, kind, title, window_time=2, step_time=1, ncols=None, filtered=False):
     """Plot every channel in a grid.
 
     kind: "raw" (voltage vs time), "fft" (amplitude spectrum) or "mdf" (MDF over time).
@@ -123,7 +141,7 @@ def plot_channels(df, kind, title, window_time=2, step_time=1, ncols=None):
         elif kind == "fft":
             x, y = compute_fft(t, v)
         elif kind == "mdf":
-            x, y = compute_mdf(t, v, window_time=window_time, step_time=step_time)
+            x, y = compute_mdf(t, v, window_time=window_time, step_time=step_time, filtered=filtered)
         else:
             raise ValueError(f"unknown kind: {kind}")
         ax.plot(x, y)
