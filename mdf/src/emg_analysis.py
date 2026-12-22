@@ -11,16 +11,49 @@ from scipy import signal
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
 
 
-def filter_emg(voltage, Fs, band=(20, 450), notch=60, order=4, notch_q=30):
+def filter_emg(voltage, Fs, band=(20, 450), notch=60, order=1, notch_q=30):
     """Band-pass and notch filter an EMG signal (zero-phase, so no time shift).
+    From Delsys website: "Filtering a Butterworth filter with corner frequencies of 20-450 Hz
+    and a slope of 12 dB/oct is recommended for general use in surface EMG recording."
+    https://delsys.com/support/emgworks/signal-quality-monitor/
+
+    A first-order Butterworth rolls off at 6 dB/oct. Running it forwards and backwards
+    (sosfiltfilt) doubles that to the recommended 12 dB/oct on each edge, with no time shift.
+
+    Running twice also applies the attenuation twice, so a filter designed with its -3 dB
+    corners at 20 and 450 Hz would end up at -6 dB there, and its -3 dB band would shrink to
+    about 30-327 Hz. To compensate, the design corners are widened (see _filtfilt_band_edges)
+    so that after both passes the -3 dB points land on `band`.
 
     Band-pass keeps the usable surface-EMG band and removes motion artefact (< 20 Hz)
     and high-frequency noise. The notch removes mains interference at `notch` Hz.
     """
-    sos = signal.butter(order, band, btype="bandpass", fs=Fs, output="sos")
+    design_band = _filtfilt_band_edges(band, Fs, order)
+    sos = signal.butter(order, design_band, btype="bandpass", fs=Fs, output="sos")
     voltage = signal.sosfiltfilt(sos, voltage)
     b, a = signal.iirnotch(notch, notch_q, fs=Fs)
     return signal.filtfilt(b, a, voltage)
+
+
+def _filtfilt_band_edges(band, Fs, order):
+    """Design corners for a Butterworth band-pass so that, run twice, it is -3 dB at `band`.
+
+    An order-N Butterworth band-pass has |H|^2 = 1 / (1 + x^(2N)), where
+    x = (W^2 - W0^2) / (W * B), W0^2 = W1 * W2 and B = W2 - W1, in pre-warped analogue
+    frequency W = 2 * Fs * tan(pi * f / Fs) (the bilinear transform scipy uses).
+    Two passes square the response, so -3 dB needs x^(2N) = sqrt(2) - 1, i.e. |x| = k with
+    k = (sqrt(2) - 1)^(1 / (2N)). Placing those points at the targets Wa, Wb gives
+    W0^2 = Wa * Wb and B = (Wb - Wa) / k, and W1, W2 follow from their product and difference.
+    For order 1 this widens 20-450 Hz to about 13-596 Hz at Fs = 2222 Hz (13-468 Hz at 1000 Hz).
+    """
+    lo, hi = band
+    warp = lambda f: 2 * Fs * np.tan(np.pi * f / Fs)
+    unwarp = lambda w: Fs / np.pi * np.arctan(w / (2 * Fs))
+    wa, wb = warp(lo), warp(hi)
+    k = (np.sqrt(2) - 1) ** (1 / (2 * order))
+    w0_sq, bw = wa * wb, (wb - wa) / k
+    w1 = (-bw + np.sqrt(bw ** 2 + 4 * w0_sq)) / 2
+    return unwarp(w1), unwarp(w1 + bw)
 
 
 def load_delsys_csv(path):
